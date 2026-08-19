@@ -1,0 +1,459 @@
+---
+title: 'INFO 420: Assignment 2'
+author: "Om Sirish Makavana"
+output:
+  pdf_document: default
+  html_document: default
+---
+
+*This assignment should be completed in R markdown. It is due on Friday August 30 at 12pm. Both the .rmd file as well as a "knitted" file should be uploaded to Blackboard.
+
+*There is a total of 53 marks*
+
+```{r,echo=FALSE}
+options(digits=3)
+```
+
+#### Question One
+
+The data for this question are the same as those used in Assignment 1. The datafile contains body-fat measurements for 20 healthy females aged 35--44, as well as their triceps skinfold thickness, thigh circumference, and midarm circumference.
+
+The first part of the question is about how the F-test can be used for general regression models, as opposed to the special case of ANOVA. This then leads into model building in the second part. There is no correct final model in the second part. Your mark will be based on how you justify the decisions you make, more than the decisions themselves. 
+
+You may still have a copy of the datafile (`bodyfat.txt`). If not, download it again from the Resources section of the webpage and read it into R, as follows:
+
+```{r}
+bfdata = read.table('bodyfat.txt',header=TRUE)
+head(bfdata)
+```
+```{r setup, include=FALSE}
+```
+***
+1. [1 mark] Use the `scale` function to standardise each of the predictor variables (tricep skinfold, thigh circumference, and midarm circumference). You will probably find it useful to add these variables to `bfdata`, e.g. `bfdata$zTriceps = scale(bfdata$Triceps)`.
+setwd("D:/Mbusdatasc/stats/assing2")
+
+# Loading the data from 'bodyfat.txt' file
+bfdata <- read.table('bodyfat.txt', header = TRUE)
+
+# Standardizing  the predictor variables
+bfdata$zTriceps <- scale(bfdata$Triceps)
+bfdata$zThigh <- scale(bfdata$Thigh)
+bfdata$zMidarm <- scale(bfdata$Midarm)
+
+# Displaying the first few rows of the data to check the standardized variables
+head(bfdata)
+
+***
+2. [2 marks] Fit the following two regression models using `lm`, where the outcome variable is `BodyFat`. The first model should contain just the intercept (`~ 1`). Assign this fitted model to the object `m0`. The second model should contain all three standardised predictor variables. Assign this fitted model to `mf`.  
+
+# Fitting the first model with just the intercept
+m0 <- lm(BodyFat ~ 1, data = bfdata)
+
+# Fitting the second model with all three standardized predictor variables
+mf <- lm(BodyFat ~ zTriceps + zThigh + zMidarm, data = bfdata)
+
+# Displaying summaries of both models to verify
+summary(m0)
+summary(mf)
+
+***
+3. [3 marks] Carry out an F-test to compare these two models. What are the null and alternative hypotheses being considered in this test? What can you conclude from the p-value?
+
++ Write your answer here
+# Performing an F-test to compare the two models
+f_test <- anova(m0, mf)
+
+# the result of the F-test
+f_test
+
+The F-test compares the intercept-only model (m0) with the model containing all three standardized predictors (mf).
+
+Null Hypothesis (H0): The intercept-only model is sufficient.
+Alternative Hypothesis (H1): The model with predictors provides a better fit.
+Since the p-value (7.343e-06) is much less than 0.05, we reject the null hypothesis and conclude that adding the predictors significantly improves the model's fit.
+
+***
+4. [1 mark] Now fit three separate regression models using `lm`, where the outcome variable is the body-fat measurement and the predictor variable is *one* of the three standardised variables.
+```{r}
+# regression model with zTriceps as the predictor
+model_triceps <- lm(BodyFat ~ zTriceps, data = bfdata)
+
+# regression model with zThigh as the predictor
+model_thigh <- lm(BodyFat ~ zThigh, data = bfdata)
+
+# regression model with zMidarm as the predictor
+model_midarm <- lm(BodyFat ~ zMidarm, data = bfdata)
+
+# Displaying summaries of the three models to verify
+summary(model_triceps)
+summary(model_thigh)
+summary(model_midarm)
+```
+***
+5. [2 marks] Find a summary of model `mf` using the `summary` function. How does the estimate for the effect of each predictor variable compare to that found using the individual regression models in 4? Can you think of a possible reason for any differences?
+
+summary(mf)
+
++ Write your answer here
+The differences in the estimates between the multiple and individual models are because of how the predictors interact with each other. In multiple regression, the unique contribution of each predictor is adjusted for the presence of the other predictors, while in individual regressions, each predictor's effect is isolated.
+***
+6. [1 mark] Compare the individual t-tests from the summary in 5 with the F-test you carried out in 3. Does this support your explanation in 5?
+
++ Write your answer here
+Yes, the comparison between the individual t-tests and the F-test supports the explanation provided in Step 5. The F-test shows the model is significant overall, while the individual t-tests indicate that no single predictor stands out when all are included due to multiple correlation..
+
+This confirms that the joint effect of all predictors is significant, but their individual effects are not clear due to their overlap in explaining BodyFat.
+***
+7. [2 marks] The function `pairs` is useful for looking at the pairwise relationships of three or more variables. Use the following command to have a look at the relationships between the three predictor variables: `pairs(bfdata[,c(4,1:3)],lower.panel=NULL,pch=20)` (do not worry about the details in this command for now). Correlation coefficients can be used to summarise the strength of "collinearity", and can be found using the `cor` function. Use the command `cor(bfdata[,1:3])` to find the correlation coefficients for each pair of predictor variables. Explain how the plots and correlation coefficients indicate a strong correlation between one pair of predictor variables.
+
++ Write your answer here
+```{r}
+pairs(bfdata[, c(4, 1:3)], lower.panel = NULL, pch = 20)
+cor_matrix <- cor(bfdata[, 1:3])
+print(cor_matrix)
+```
+
+The scatter plot and the high correlation coefficient of 0.92 between Triceps and Thigh clearly indicate a strong correlation, suggesting collinearity between these two predictor variables.
+***
+8. [2 marks] Based on the observed correlation between one pair of predictor variables, come up with a way to reduce the number of predictor variables. For the rest of this question, you should use just two predictor variables.
+
++ Write your answer here
+Based on the strong correlation (0.92) between Triceps and Thigh, Both Triceps and Thigh measure fat in similar areas, so including both does not provide much additional information.we should remove one to avoid multiple correlation. For the rest of the question, using Thigh and Midarm as the two predictor variables.
+***
+9. [1 mark] For each of your predictor variables, state whether you expect it to be positively or negatively associated with body-fat.
+
++ Write your answer here
+Thigh: Positively associated. An increase in thigh circumference generally indicates higher body fat.
+Midarm: Positively associated. Larger midarm circumference is also typically associated with higher body fat.
+Both variables are expected to have a positive relationship with body fat measurements.
+
+***
+10. [2 marks] Suppose there is a potential interaction between these two predictor variables. How would you interpret this?
+
++ Write your answer here
+If there is a potential interaction between Thigh and Midarm as predictor variables, it means that the effect of one variable on body fat depends on the level of the other variable.
+
+Interpretation:
+Interaction Effect: The impact of Thigh circumference on body fat may vary depending on the value of Midarm circumference, and vice versa.
+For example, the increase in body fat associated with a higher Thigh measurement could be different for individuals with larger Midarm measurements compared to those with smaller Midarm measurements.
+In a regression model, this would mean including an interaction term (Thigh * Midarm), and a significant interaction term would suggest that the relationship between Thigh and body fat changes based on Midarm size.
+***
+
+11. [1 mark] For the rest of the question we will assume that there is no interaction between the two predictor variables. Using the Gelman and Hill approach (Lecture 5), state your choice of full model.
+
++ Write your answer here
+The full model is:BodyFat = beta0 + beta1 * Thigh + beta2 * Midarm + error
+BodyFat is the outcome variable,
+Thigh is one predictor variable,
+Midarm is the other predictor variable,
+beta0 is the intercept,
+beta1 and beta2 are the coefficients for Thigh and Midarm, respectively,
+error is the error term.
+***
+12. [3 marks] Fit this full model, and decide which variables to keep using the Gelman and Hill approach. What is your final model? Interpret the results from this model.
+
+```{r}
+# Fit the full model with both Thigh and Midarm as predictors
+full_model <- lm(BodyFat ~ Thigh + Midarm, data = bfdata)
+# Display the summary of the full model
+summary(full_model)
+# Fit the final model with only Thigh as a predictor
+final_model <- lm(BodyFat ~ Thigh, data = bfdata)
+
+# Display the summary of the final model
+summary(final_model)
+```
++ Write your answer here
+The final model suggests that Thigh is a significant predictor of BodyFat, and it explains a substantial proportion of the variability in BodyFat. The inclusion of Thigh alone provides a strong, simple model.
+***
+13. [1 mark] For the AIC approach, state up to 3 candidate models you will consider.
+
++ Write your answer here
+Model 1: BodyFat ~ Thigh
+
+This model includes only Thigh as the predictor.
+We know from the previous analysis that Thigh is a strong predictor of BodyFat.
+Model 2: BodyFat ~ Midarm
+
+This model includes only Midarm as the predictor.
+This allows us to compare the effect of using Midarm alone against using Thigh alone.
+Model 3: BodyFat ~ Thigh + Midarm
+
+This is the full model with both Thigh and Midarm as predictors.
+It helps to determine if using both predictors together provides a better model fit without adding unnecessary complexity
+***
+14. [3 marks] Fit these three candidate models and find their AIC values, using the `AIC` function. For example, `AIC(m)` returns the AIC value of fitted model `m`. Which is the best model? Compare this with the final model in 12.
+```{r}
+# Fit Model 1: BodyFat ~ Thigh
+model1 <- lm(BodyFat ~ Thigh, data = bfdata)
+
+# Fit Model 2: BodyFat ~ Midarm
+model2 <- lm(BodyFat ~ Midarm, data = bfdata)
+
+# Fit Model 3: BodyFat ~ Thigh + Midarm
+model3 <- lm(BodyFat ~ Thigh + Midarm, data = bfdata)
+
+# Calculate AIC values for each model
+aic_model1 <- AIC(model1)
+aic_model2 <- AIC(model2)
+aic_model3 <- AIC(model3)
+
+# Print the AIC values
+cat("AIC for Model 1 (BodyFat ~ Thigh):", aic_model1, "\n")
+cat("AIC for Model 2 (BodyFat ~ Midarm):", aic_model2, "\n")
+cat("AIC for Model 3 (BodyFat ~ Thigh + Midarm):", aic_model3, "\n")
+```
++ Write your answer here
+The model with the lowest AIC value is considered the best in terms of balancing fit and complexity.
+Model 1 (BodyFat ~ Thigh) has the lowest AIC value (97.4655), making it the best model among the three.
+Comparison with the Final Model in 12:
+The final model in  12 also used Thigh as the sole predictor (BodyFat ~ Thigh).
+This AIC analysis supports the choice made in  12, confirming that the model with only Thigh as a predictor is the most optimal based on both statistical significance and AIC.
+Thus, Model 1 is the best model, and this aligns with your final model choice in 12.
+***
+
+#### Question Two
+We will look again at the baseball data analysed in Assignment 1. The three variables are:
+
++ `salary`: The logarithm of the player's salary in the 1992 season
++ `value`: The number of runs scored in the 1991 season as a direct result of the player's "at-bats". The higher this number the more valuable the player.
++ `eligibility`: A categorical variable with two levels. An `eligible` player was able to either (i) be a free-agent at the end of the 1991 season (and so be signed by any team) or (ii) enter into negotiations with his current team about his salary in the 1992 season.  A `not_eligible` player was on a long-term contract, and had no legal means to change his team or salary for the 1992 season.
+
+You may still have a copy of the datafile (`baseball.txt`). If not, download it again from the Resources section of the webpage and read it into R, as follows:
+
+```{r}
+bbdata = read.table('baseball.txt',header=TRUE)
+head(bbdata)
+
+```
+
+***
+1. [3 marks] Standardise the `bbdata$value` variable using the `scale` function.  Fit a regression model that includes `eligibility`, the standardised `value`, and the interaction between these two variables. Present the summary of the model fit using the `summary` function. Write down the fitted model separately for eligible and non-eligible players.
+```{r}
+setwd("D:/Mbusdatasc/stats/assing2")
+# Standardize the 'value' variable
+bbdata$zValue <- scale(bbdata$value)# Fit the regression model with interaction between eligibility and standardized value
+model <- lm(salary ~ eligibility * zValue, data = bbdata)
+
+# Display the summary of the model fit
+summary(model)
+```
++ Write your answer here
+After standardizing value using the scale function, a regression model is fitted with eligibility, the standardized value (zValue), and their interaction.
+
+Fitted Models:
+
+For Eligible Players:
+salary = 7.36090 + 0.41650 * zValue
+
+The base salary for eligible players is 7.36090. For each unit increase in zValue, the salary increases by 0.41650.
+
+For Non-Eligible Players:
+salary = 5.68173 + 0.19257 * zValue
+
+The base salary for non-eligible players is 5.68173. For each unit increase in zValue, the salary increases by 0.19257.
+
+The significant interaction term indicates that the effect of zValue on salary differs between eligible and non-eligible players, with eligible players having a stronger positive association
+***
+2. [3 marks] Find 95\% confidence intervals for each of the two main effects and the interaction. Interpret (i) the main effect of `eligibility` and (ii) the interaction. Is there evidence that the relationship between `salary` and standardised `value` is different for eligible and non-eligible players?
+```{r}
+# 95% confidence intervals for the model coefficients
+confint(model)
+```
++ Write your answer here
+The 95% confidence interval for eligibility not_eligible is [-1.8399, -1.5184], showing non-eligible players have significantly lower salaries than eligible players.
+
+The confidence interval for the interaction term (eligibilitynot_eligible:zValue) is [-0.3908, -0.0571], indicating that the relationship between salary and zValue differs significantly between eligible and non-eligible players.
+***
+3. [4 marks] Plot `salary` (y-axis) against standardised `value` (x-axis). Colour the points according to `eligibility`. Use `abline` to include the fitted regression line for each level of `eligibility`. Include appropriate axis labels and a legend.
+```{r}
+# Assign colors based on eligibility
+colors <- ifelse(bbdata$eligibility == "eligible", "blue", "red")
+
+# Open a new plot window (if you're using R or RStudio, this helps refresh the plot)
+dev.new()
+
+# Plot salary against standardized value, color points by eligibility
+plot(bbdata$zValue, bbdata$salary, col = colors, pch = 16,
+     xlab = "Standardized Value (zValue)", ylab = "Salary", 
+     main = "Salary vs. Standardized Value by Eligibility")
+
+# Add regression line for eligible players
+abline(a = 7.36090, b = 0.41650, col = "blue", lwd = 2)
+
+# Add regression line for non-eligible players
+abline(a = 5.68173, b = 0.19257, col = "red", lwd = 2)
+
+# Add legend
+legend("topright", legend = c("Eligible", "Not Eligible"), 
+       col = c("blue", "red"), pch = 16)
+```
+***
+4. [2 marks] Give two qualitative conclusions from your fitted model.
+
++ Write your answer here
+Eligible players have higher base salaries than non-eligible players.
+
+The positive effect of standardized value on salary is stronger for eligible players than for non-eligible players.
+***
+
+#### Question Three
+
+We will use a dataset containing information on people admitted to the intensive-care unit at Dunedin hospital. The goal is to help find an easy-to-detect biomarker that can be used to help diagnose acute kidney injury (AKI). It occurs in about 30% of intensive-care patients and there is no known treatment. The biomarker we consider is urinary Cystatin C.
+
+In the dataset, `AKI` takes the value 1 if the patient suffered an AKI during their stay and 0 otherwise. The predictor variables (which have both been standardised) are `cystmax`, the maximum Cystatin C reading during the hospital visit, and `age`. The data are stored in a file called `kidney.txt`. 
+
+```{r}
+renal = read.table('kidney.txt', header=TRUE)
+head(renal)
+```
+
+1. [1 mark] Plot `AKI` (y-axis) versus `cystmax` (x-axis). Repeat this for `AKI` versus `age`. 
+
+These plots are typical for data in which the outcome variable is binary; it is difficult to visually assess the relationship between the probability of AKI ($p$) and the two predictor variables.
+```{r}
+
+setwd("D:/Mbusdatasc/stats/assing2")
+renal <- read.table('kidney.txt', header = TRUE)
+
+# Displaying the first few rows to verify the data is loaded correctly
+head(renal)
+
+# Loading the data 
+renal <- read.table('kidney.txt', header = TRUE)
+
+# Plotting AKI vs. cystmax
+plot(renal$cystmax, renal$AKI, 
+     xlab = "Maximum Cystatin C (cystmax)", 
+     ylab = "AKI (0 = No, 1 = Yes)", 
+     main = "AKI vs. Cystatin C (cystmax)")
+
+# Plotting AKI vs. age
+plot(renal$age, renal$AKI, 
+     xlab = "Age", 
+     ylab = "AKI (0 = No, 1 = Yes)", 
+     main = "AKI vs. Age")
+```
+***
+2. [2 marks] Check for any potential problem with multi-collinearity by plotting `cystmax` against `age`, and calculating their correlation coefficient. What do you conclude?
+```{r}
+# Plotting cystmax against age
+plot(renal$cystmax, renal$age, 
+     xlab = "Maximum Cystatin C (cystmax)", 
+     ylab = "Age", 
+     main = "Scatter Plot of cystmax vs. Age")
+# Calculated the correlation coefficient between cystmax and age
+correlation <- cor(renal$cystmax, renal$age)
+
+# Printing the correlation coefficient
+cat("Correlation between cystmax and age:", correlation, "\n")
+```
++ Write your answer here
+Conclusion:
+The scatter plot of cystmax against age shows no clear linear pattern, indicating a weak relationship.
+The correlation coefficient between cystmax and age is 0.14, which is very low.
+This indicates a weak positive correlation between cystmax and age, suggesting that there is no significant multicollinearity problem. Both variables can be safely included in a regression model without concerns about multicollinearity affecting the results
+***
+3. [2 marks] Fit a logistic regression model in which `AKI` is the outcome variable and `cystmax` is the predictor. Assign this to `m1` and use `s1 = summary(m1)$coef` to look at the estimates of the parameters and their p-values. What do you conclude?
+```{r}
+# Fit the logistic regression model
+m1 <- glm(AKI ~ cystmax, data = renal, family = binomial)
+# Extract summary coefficients and p-values
+s1 <- summary(m1)$coef
+
+# Display the estimates and p-values
+print(s1)
+```
++ Write your answer here
+The logistic regression shows that cystmax is a significant predictor of AKI (p < 0.05). A higher cystmax level increases the likelihood of developing AKI.
+***
+4. [2 marks] Plot `AKI` versus `cystmax` again, and add the regression line from `m1` using the command `lines(renal$cystmax, fitted(m1), col="blue")`. This shows our estimate of the relationship between $p$ and `cystmax` obtained from model `m1`.
+```{r}
+# Plotting AKI versus cystmax
+plot(renal$cystmax, renal$AKI, 
+     xlab = "Maximum Cystatin C (cystmax)", 
+     ylab = "AKI (0 = No, 1 = Yes)", 
+     main = "AKI vs. Cystatin C (cystmax) with Regression Line")
+
+# Adding the regression line from model m1
+lines(renal$cystmax, fitted(m1), col = "blue")
+```
+
+You should find that the regression line looks a little odd, as it is thicker in some parts than others. This is because R is using a straight line to join the predicted probabilities in row-order, i.e. starting at row 1 and finishing at row `r length(renal$cystmax)`. Check this order by looking at the first six rows of `cbind(renal,fitted(m1))`.
+
+If the dataset were ordered by the value of `cystmax`, the regression line would be smoother. We can overcome this problem using the `order` function. Type in the following commands:
+
+`ocm = order(renal$cystmax)`  
+`plot(renal$cystmax, renal$AKI)`  
+`lines(renal$cystmax[ocm], fitted(m1)[ocm], col="blue")`  
+
+The values in `renal$cystmax[ocm]` are the sorted values of `cystmax`, and those in `fitted(m1)[ocm]` are the corresponding predicted probabilities. Have a look at the values in `ocm` so that you understand how this approach works (if not, have a look at the help file for `order`).
+
+If we had some large gaps in the x-axis, the regression line would not be so smooth. One way we can avoid such a problem is to create a large set of evenly-space values for `cystmax`, and then calculate the predicted probability ($\hat p$) for each one, using the formula in lectures. The code below allows us to do this, where we have chosen to use 100 values of `x` that span the range of observed values for `cystmax` (the `seq` function is useful for creating a sequence of numbers). Use these commands and see what the regression line looks like.
+
+`rx = range(renal$cystmax)`  
+`x = seq(rx[1], rx[2], length.out=100)`  
+`beta0 = s1[1,1]; beta1 = s1[2,1]`  
+`eta = beta0 + beta1*x`  
+`hatp = exp(eta)/(1+exp(eta))`  
+`plot(renal$cystmax, renal$AKI)`  
+`lines(x, hatp, col="blue")`  
+
+***
+5. [3 marks] Now allow for any effect of age by fitting a logistic regression model in which both `cystmax` and `age` are predictor variables. Assign this to `m2` and look at the estimates of the parameters and their p-values. What do you conclude?
+```{r}
+# Fit logistic regression model with both cystmax and age as predictors
+m2 <- glm(AKI ~ cystmax + age, data = renal, family = binomial)
+# Extract summary coefficients and p-values for model m2
+s2 <- summary(m2)$coef
+
+# Display the estimates and p-values
+print(s2)
+```
++ Write your answer here
+
+Both cystmax (p = 6.24e-13) and age (p = 0.026) are significant predictors of AKI. Higher cystmax levels and older age increase the likelihood of developing AKI in intensive-care patients.
+***
+6. [3 marks] Use the results from `m2` to estimate the odds ratio for `cystmax`, i.e. the ratio which shows the change in the odds of AKI when `cystmax` increases by one standard deviation (with `age` fixed). Repeat this for `age` (with `cystmax` fixed). Interpret these two ratios.
+```{r}
+# Calculate the odds ratio for cystmax
+OR_cystmax <- exp(s2["cystmax", "Estimate"])
+
+# Calculate the odds ratio for age
+OR_age <- exp(s2["age", "Estimate"])
+
+# Display the odds ratios
+cat("Odds Ratio for cystmax:", OR_cystmax, "\n")
+cat("Odds Ratio for age:", OR_age, "\n")
+```
++ Write your answer here
+
+For every one standard deviation increase in cystmax, the odds of AKI increase by 2.03 times. For age, a one standard deviation increase raises the odds by 1.24 times. Thus, cystmax has a stronger impact on AKI risk than age.
+***
+7. [3 marks] Find 95% confidence intervals for the two odds ratios in Question 6, and interpret your results. Compare your conclusions with those in Question 5.
+```{r}
+#  95% confidence intervals for the coefficients
+conf_intervals <- confint(m2)
+
+# Displaying the confidence intervals
+print(conf_intervals)
+# Calculating the 95% confidence intervals for the odds ratios
+OR_cystmax_CI <- exp(conf_intervals["cystmax", ])
+OR_age_CI <- exp(conf_intervals["age", ])
+
+# Displaying the confidence intervals for odds ratios
+cat("95% CI for Odds Ratio of cystmax:", OR_cystmax_CI, "\n")
+cat("95% CI for Odds Ratio of age:", OR_age_CI, "\n")
+```
++ Write your answer here
+The 95% confidence intervals for the odds ratios are:
+
+Odds Ratio for cystmax: (1.68, 2.47)
+
+Interpretation: We are 95% confident that a one standard deviation increase in cystmax increases the odds of AKI by 1.68 to 2.47 times, holding age constant.
+Odds Ratio for age: (1.03, 1.50)
+
+Interpretation: We are 95% confident that a one standard deviation increase in age increases the odds of AKI by 1.03 to 1.50 times, holding cystmax constant.
+Conclusion:
+Both cystmax and age significantly increase the odds of AKI, as their confidence intervals do not include 1. The effect of cystmax is stronger than age, which aligns with the conclusions in Question 5.
+***

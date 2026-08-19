@@ -1,0 +1,394 @@
+---
+title: 'INFO 420: Assignment 3'
+author: "OM SIRISH MAKAVANA"
+output:
+  pdf_document: default
+  html_document: default
+---
+
+*This assignment should be completed in R markdown. It is due on Tuesday September 24 at 11:59pm. Both the .Rmd file as well as a "knitted" pdf file should be uploaded to Blackboard.*
+
+*There is a total of 40 marks*
+
+```{r,echo=FALSE}
+options(digits=3)
+```
+
+### Question one (15 marks): GAME START
+The data file `NintendoConsoleSales.txt' contains the monthly global sales of Nintendo 3DS from April 2011 to March 2018 ( $n=84$ ). There are four variables in the dataset:
+
++ `sales`: The monthly sales of 3DS.
++ `month`: The months in 1,2,...,12. [`factor()` it!] 
++ `year`: The years from 2011 to 2018.
++ `t`: The time index of each observation.
+
+The data are available on the resource page and can be read into R as follows:
+
+```{r}
+n3ds <- read.table(file="NintendoConsoleSales.txt", header=TRUE)
+head(n3ds)
+```
+
+*** 
+1. [3 marks] Conduct an exploratory analysis on this time series. Describe the feature of this time series and explain the possible reason why the monthly 3DS sales shows this kind of pattern.
+
++ Write your answer here
+```{r}
+# Load data
+n3ds <- read.table(file="NintendoConsoleSales.txt", header=TRUE)
+
+# Exploratory analysis plotting
+summary(n3ds)
+plot(n3ds$t, n3ds$sales, type="l", xlab="Time", ylab="Sales", main="Monthly 3DS Sales")
+
+```
+The time series of 3DS monthly sales shows significant fluctuations with strong seasonal peaks, particularly around the end of each year that is due to holiday shoppping and major games releases, sales have a general downward trend overtime , showing the typical product lifecycle, market saturation and increasing competition from other gaming platforms. 
+
+*** 
+2. [2 marks] Fit a regression model with a suitable trend to the monthly 3DS sales. Visualise your model and comment on the R summary. 
+
++ Write your answer here
+```{r}
+# Fit a linear model
+model1 <- lm(sales ~ t, data=n3ds)
+summary(model1)
+
+#plotting
+plot(n3ds$t, n3ds$sales, type="l", xlab="Time", ylab="Sales", main="Monthly 3DS Sales with Trend Line")
+abline(model1, col="red")
+```
+the graph shows a significant downward trend in sales over time (slopes at =7,904, p= 0.024)but the model explains only 6 percent of the sales variablilty (r-squared = 0.0604), indicating it poorly captures the data overall pattern due to high residual variability and missing seasonal effects.
+***
+3. [5 marks] Suggest a better regression model for the time series. Fit your suggested model, visualise your fitted time series and comment on the R summary. [Hint: you may consider transformation, modifying trends, adding seasonal effects, autoregression, etc.]
+
++ Write your answer here
+```{r}
+# Adding a seasonal component using a factor for months
+n3ds$month_factor <- factor(n3ds$month)
+model_seasonal <- lm(sales ~ t + month_factor, data = n3ds)
+
+# Visualization
+plot(n3ds$t, n3ds$sales, main = "3DS Sales Over Time with Seasonal Trend", xlab = "Time Index (t)", ylab = "Sales")
+lines(n3ds$t, fitted(model_seasonal), col = "red")
+
+summary(model_seasonal)
+
+```
+Coefficients:
+
+Trend (t): The slope is -9,411 (p < 0.001), showing a significant decline in sales over time.
+
+Notable peaks in November (month_factor11) and December (month_factor12), with large positive coefficients (813,842 and 2,304,002, respectively) shows strong holiday sales boosts.
+
+Model Fit:
+
+Residual Standard Error: 342,000, much lower than the previous model, indicating the model captures the data better.
+
+R-squared: 0.837, meaning the model explains 84% of the variance, significantly improving from the simple linear trend model.
+ 30.5 (p < 2e-16), confirming the overall model's high significance.
+ 
+This graph output accurately represents both the seasonal spikes and the overall downward trend, providing a much more better fit to the data compared to the initial trend-only model.
+***
+4. [3 marks] Produce model diagnostic plots for your selected model. Are the assumptions of the linear model met? Explain your reasoning. 
+
++ Write your answer here
+```{r}
+# Producing diagnostic plots
+par(mfrow = c(2, 2))
+plot(model_seasonal)
+
+```
+Overall yes the assumptions are met while homoscedasticity and normality shows slight violations. These suggest the model can be futher refined but still provide a resonable fit 
+
+The Residuals vs. Fitted plot shows residuals scattered randomly around zero without a clear pattern, indicating that the linear relationship between the predictors and sales is appropriate
+
+No obvious patterns in the residuals suggest that the residuals are independent, implying no significant autocorrelation issues.The Normal Q-Q plot shows most residuals close to the line, with slight deviations at the tails, suggesting the residuals are nearly normal but with minor departures.
+
+***
+5. [2 marks] Use your suggested model to forecast the 3DS sales in April, 2018. Comment on the prediction performance of your model given the actual sales 174069 . 
+
++ Write your answer here
+```{r}
+# Loading necessary libraries
+library(ggplot2)
+library(dplyr)
+
+# Loading data
+n3ds <- read.table(file="NintendoConsoleSales.txt", header=TRUE)
+
+# Fiting a model with seasonal effects
+n3ds$month <- factor(n3ds$month)
+model2 <- lm(sales ~ t + month, data=n3ds)
+
+# Forecasting for April 2018
+new_data <- data.frame(t=85, month=factor(4, levels=levels(n3ds$month)))
+forecast <- predict(model2, newdata=new_data)
+actual_sales <- 174069
+
+# Output the forecast and prediction error
+cat("Forecasted Sales:", forecast, "\n")
+cat("Actual Sales:", actual_sales, "\n")
+cat("Prediction Error:", abs(forecast - actual_sales), "\n")
+# Plotting actual sales, fitted values, and forecast
+n3ds$fitted <- fitted(model2)
+
+# Creating the plot
+ggplot(n3ds, aes(t, sales)) +
+  geom_line(color = "blue") +
+  geom_line(aes(y = fitted), color = "red", linetype = "dashed") +
+  annotate("point", x = 85, y = forecast, color = "green", size = 3, shape = 4) +
+  annotate("point", x = 85, y = actual_sales, color = "purple", size = 3, shape = 3) +
+  labs(title = "3DS Sales: Actual, Fitted, and Forecast for April 2018",
+       x = "Time (Months)", y = "Sales") +
+  theme_minimal()
+
+```
+The model forecasted the sales for April 2018 as 9,031, while the actual sales were 174,069, resulting in a prediction error of 165,038. the model does not perform well in forecasting due to underestimating key sales periods, especially during months with high sales variability.
+
+***
+
+### Question two (3 marks): A teaser of sampling
+Suppose a country has 10 universities, 12 institutes of technology and polytechnics (ITPs) and 17 community colleges, each of which offer multiple sections of an introductory statistics class each year. Researchers want to conduct a survey of students taking introductory statistics in tertiary education sectors across the country. Explain how we would collect data using the following sampling methods:
+
+***
+
+1. [1 mark] A stratified random sample.
+
++ Write your answer here
+Divide the population into strata: universities, ITPs, and community colleges.
+Determine the sample size for each stratum proportionally.
+Randomly select students within each stratum.
+Combine the samples from each stratum.
+
+***
+2. [1 mark] A cluster sample.
+
++ Write your answer here
+devide the population into clusters(here each institute is cluster)
+randomly select a number of clusters
+survey all students witihin the selected clusters 
+
+***
+3. [1 mark] Give one advantage of each of the sampling methods in parts (a) and (b).
+
++ Write your answer here
+in the stratified random sample method ensures that the representation from all subgroups, increasing accuracy,on the other hand in cluster sample method its more of a cost=effective and practical for large number of populations 
+
+***
+
+### Question three (12 marks): Discover the truth hidden by errors
+We've learnt to build a simple linear model as
+\[
+y_i=a+bx_i+e_i, i=1,2,...,n
+\]
+with the observed data $(x_i,y_i)$, $i=1,...,n$. Even if we know nothing about the intercept $a$ and the slope $b$, `lm()` can find some reasonable values for them based on the data. A natural question arises: How are these values found by `lm()` related to the true values of $a$ and $b$? 
+
+We are now going to do some **simulation** experiments to investigate this issue. We first fix $n=10$ independent variables $x_1=1,x_2=2,...,x_{10}=10$. 
+
+We further introduce the random errors $e_i,i=1,...,10$ following a standard normal distribution with mean zero and unit variance. 
+
+Suppose the intercept is known as $a=1$ and the slope is known as $b=1$. For each $x_i$, we can then calculate the response variable $y_i=1+x_i+e_i$. 
+
+The following R chunk generates the desired sequences of `x`, `e` and `y` and organize them into a data frame. 
+
+```{r}
+set.seed(2020)
+n <- 10
+x <- 1:n
+e <- rnorm(n)
+y <- 1+x+e
+demo <- data.frame(x,y)
+```
+
+***
+1. [2 marks] Our simulated `x` and `y` in `demo` are ready now. Let's make a scatter plot of `y` against `x` with the true line $y=1+x$. [*Hint*: `abline(a=...,b=...)` can be used here!]
+
++ Write your answer here
+```{r}
+#  plotting with true line
+plot(demo$x, demo$y, main="Scatter Plot with True Line", xlab="x", ylab="y")
+abline(a=1, b=1, col="red")  # True line y = 1 + x
+```
+***
+2. [1 mark] Try to fit a linear model `y~x`. We can further retrieve the coefficients from the fitted linear model via `coef()`. Compare these coefficients with the true values ($a=b=1$) by computing their differences. 
+
++ Write your answer here
+```{r}
+# Fitting linear model
+model <- lm(y ~ x, data=demo)
+coefficients <- coef(model)
+differences <- coefficients - c(1, 1)
+cat("Differences:", differences, "\n")
+
+```
+To fit the linear model y ~ x, the R code used lm(y ~ x, data = demo) to find the coefficients, which were compared with the true values of 
+a=1 and b=1. The estimated differences were approximately -0.835 for the intercept and 0.133 for the slope, showing minor deviations from the true values due to random errors in the data generation proces
+***
+
+3. [1 mark] Make a summary of your fitted model by `summary()`. Find `Std. Error` and compare it with the differences you found in **Part 2**.
+
++ Write your answer here
+```{r}
+summary(model)
+```
+
+The model summary shows the intercept is estimated at 0.165 with a standard error of 0.888, and the slope is 1.133 with a standard error of 0.143. Comparing these with the differences found in Part 2 (-0.835 for the intercept and 0.133 for the slope), the standard error of the intercept is pretty close to the difference, showing the model’s error estimate matches well with what's  observed.The standard error of the slope is a bit higher than the difference, but it’s still a good estimate of uncertainty. 
+
+***
+4. [1 mark] Extract the residuals from the fitted linear model via `residuals()`. Find the mean and variance of the residuals. Compare `mean.res` and `var.res` with the theoretical mean and variance of `e`. 
+
++ Write your answer here
+```{r}
+# Extracting residuals
+res <- residuals(model)
+mean_res <- mean(res)
+var_res <- var(res)
+
+cat("Mean of Residuals:", mean_res, "\n")
+cat("Variance of Residuals:", var_res, "\n")
+
+```
+
+The mean of the residuals is about 0 (-2.22e-17), and the variance is 1.5. The theoretical mean of e should be 0, and the variance should be close to 1. So, our residuals match the expected mean, but the variance is a bit higher, likely due to random noise
+
+***
+5. [2 marks] The final step is to visualize our fitted linear model with the scatter plot of $x$ against y. Remember to add the true line $y=1+x$. Comment on the fitted line and the true line. [*Hint*: `abline(your.fitted.model)` can be used here!]
+
++ Write your answer here
+```{r}
+# Scatter plotting with fitted line and true line
+plot(demo$x, demo$y, main="Fitted vs True Line", xlab="x", ylab="y")
+abline(a=1, b=1, col="red")  # True line y = 1 + x
+abline(model, col="blue")    # Fitted line
+```
+The scatter plot shows the true line y = 1 + x in red and the fitted line in blue. The fitted line is pretty close to the true line, showing that the model does a good job capturing the trend, with only small differences due to random data noise. Overall, the model fits well and matches the true relationship.
+***
+6. [3 marks] The following R code chunk repeats the simulation of the above simple linear regression for 1000 times and records the corresponding slope estimates $\hat{b}$ in `mult.slope.est`. 
+   ```{r}
+   set.seed(2024)
+   mult.slope.est<-replicate(1000,coef(lm(y~x,data=data.frame(x=1:n,y=1+1:n+rnorm(n))))[2])
+   ```
+   These simulated slope estimates form a simulated sampling distribution for $\hat{b}$. Plot the histogram of the simulated sampling distribution. Add the smoothed density to the histogram by choosing a suitable `adjust` value. Comment on the shapes of your histogram and smoothed density.
+
++ Write your answer here
+```{R}
+set.seed(2024)
+mult.slope.est <- replicate(1000, coef(lm(y ~ x, data=data.frame(x=1:n, y=1 + 1:n + rnorm(n))))[2])
+
+# Histogram and density plot
+hist(mult.slope.est, probability=TRUE, main="Sampling Distribution of Slope Estimates", xlab="Slope Estimates")
+lines(density(mult.slope.est, adjust=1.5), col="red")
+```
+The histogram of the simulated slope estimates is centered at 1, showing a normal distribution. The smoothed density fits well over the histogram, with a peak at 1, meaning most slope estimates are close to the true value. This shows the model is consistent in estimating the slope with some random variation.
+***
+7. [2 marks] Compute the mean of the simulated sampling distribution of $\hat{b}$. Despite the obvious random uncertainty in those estimates, do you think there is any systematic error when estimating the slope via $\hat{b}$?
+
++ Write your answer here
+```{r}
+# Mean of simulated sampling distribution
+mean_slope_est <- mean(mult.slope.est)
+cat("Mean of Slope Estimates:", mean_slope_est, "\n")
+```
+
+The mean of the simulated sampling distribution of the slope estimates 
+is 1 which matches the true slope value. Despite random variation there is no systematic error in estimating the slope since the mean is accurate. This shows that the estimation process is unbiased and any differences observed are due to random sampling rather than a consistent error in the mode
+***
+
+
+### Question four (10 Marks): Practicing PCA
+The data for this question are the same data that you have used in earlier assignments.  The data set has bodyfat measurements for 20 healthy females aged 35 -- 44.  Associated with each subject are three additional measurements: (i) triceps skinfold thickness ($X_{1}$), (ii) thigh circumference ($X_{2}$) and (iii) midarm circumference ($X_{3}$).  Obtaining accurate measurements of bodyfat percentage is expensive (and often time consuming).  The goal is to find cheaper and easier measurements to are able to accurately predict the value.
+
+The data are available on Blackboard in the file `bodyfat.txt`.  
+
+***
+1. [1 mark] Call the data into R.  Standardize the three predictor variables.  Combine these into a new data frame assigned to the object `predvar`.  If you have three variable `x`, `y` and `z` you can combine them into a data frame with labels `a`, `b` and `c` using the code `data.frame(a=x,b=y,c=z)`
+
++ Write your answer here
+```{r}
+# Loading necessary libraries and data
+library(dplyr)
+bodyfat <- read.table(file = "bodyfat.txt", header = TRUE)
+
+# Standardized the predictor variables
+predvar <- bodyfat %>%
+  select(Triceps, Thigh, Midarm) %>%  # Use the correct column names
+  mutate(across(everything(), ~ scale(.)[, 1]))  # Standardize variables and convert to numeric
+print(predvar)
+```
+***
+2. [1 mark] Use the function `prcomp` to perform a PCA on the standardized predictor variables from 1.
+
++ Write your answer here
+```{r}
+# Performing PCA on the standardized predictor variables
+pca_result <- prcomp(predvar, center = TRUE, scale. = TRUE)
+print(pca_result)
+summary(pca_result)
+
+# Plotting the PCA
+biplot(pca_result, main = "PCA Biplot")
+
+```
+
+***
+3. [3 marks] Write down the three principal components $Z_{1}, Z_{2}$ and $Z_{3}$ in terms of the original variables $X_{1},X_{2}$ and $X_{3}$. Interpret the three components $Z_{1}$, $Z_{2}$ and $Z_{3}$.
+
++ Write your answer here
+```{r}
+# Extract loadings from PCA result
+loadings <- pca_result$rotation  
+
+# Displaying
+print(loadings)
+
+# Formulating the principal components Z1, Z2, Z3
+cat("Principal Components in terms of original variables:\n")
+cat("Z1 = ", loadings[1, 1], "* X1 + ", loadings[2, 1], "* X2 + ", loadings[3, 1], "* X3\n")
+cat("Z2 = ", loadings[1, 2], "* X1 + ", loadings[2, 2], "* X2 + ", loadings[3, 2], "* X3\n")
+cat("Z3 = ", loadings[1, 3], "* X1 + ", loadings[2, 3], "* X2 + ", loadings[3, 3], "* X3\n")
+
+```
+
+***
+5. [2 marks] Find the variance of the three components.  How much of the total variation is explained by each of the three predictors?  Based on this, how many PCs should we keep?
+
++ Write your answer here
+```{r}
+# Obtaining the standard deviations of the principal components
+std_devs <- pca_result$sdev
+
+# Calculated the variance of the principal components
+variances <- std_devs^2
+cat("Variances of Principal Components:\n")
+print(variances)
+
+# Calculating the proportion of variance explained by each component
+prop_variance_explained <- variances / sum(variances)
+cat("Proportion of Variance Explained by Each Component:\n")
+print(prop_variance_explained)
+
+# Plotting a Scree plot to visualize variance explained by each PC
+plot(prop_variance_explained, type = "b", xlab = "Principal Component", 
+     ylab = "Proportion of Variance Explained", main = "Scree Plot")
+
+```
+The variances of the three components are 2.07, 0.93, and 0.001. PC1 explains about 69% of the total variation, PC2 explains 31%, and PC3 barely explains anything (less than 1%).
+So we should keep PC1 and PC2 because they capture almost all the variation, and we can ignore PC3 since it adds almost nothing
+***
+6. [3 marks] In earlier assignments we ran into problems due to multicollinearity.  As discussed in class, using principal components in place of the original variables can overcome this problem.  Regress the body fat against the three principal components and interpret the results.
+
++ Write your answer here
+```{r}
+# Extracting the principal component scores from PCA result
+pc_scores <- pca_result$x  # 'x' contains the scores of the principal components
+
+# Combined the PC scores with the original BodyFat data
+bodyfat_pca <- data.frame(BodyFat = bodyfat$BodyFat, PC1 = pc_scores[, 1], PC2 = pc_scores[, 2], PC3 = pc_scores[, 3])
+
+# Performing linear regression of BodyFat against the three principal components
+model_pca <- lm(BodyFat ~ PC1 + PC2 + PC3, data = bodyfat_pca)
+
+summary(model_pca)
+
+```
+***

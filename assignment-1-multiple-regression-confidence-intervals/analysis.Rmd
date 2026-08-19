@@ -1,0 +1,194 @@
+---
+title: 'INFO 420: Assignment 1'
+author: "Om Sirish Makavana"
+output:
+  pdf_document: default
+  html_document: default
+  word_document: default
+---
+
+*This assignment should be completed in R markdown. It is due on Tuesday August 6 at 12pm. Both the .rmd file as well as a "knitted" file should be uploaded to Blackboard.
+
+*There is a total of 23 marks*
+
+```{r,echo=FALSE}
+options(digits=3)
+```
+
+#### Part One
+
+Download the file `bodyfat.txt` on the Resources page into the directory you are working from. The R code below calls the data into R and shows the first six rows:
+```{r}
+bfdata = read.table('bodyfat.txt',header=TRUE)
+head(bfdata)
+```
+This dataset contains body-fat measurements for 20 healthy females aged 35--44, together with three additional measurements: (i) triceps skinfold thickness, (ii) thigh circumference and (iii) midarm circumference. Obtaining accurate measurements of body-fat percentage is expensive (and often time consuming).  The goal is to find cheaper and easier measurements to are able to accurately predict the value.
+
+***
+1. [3 marks] Fit a regression model in which the body-fat measurement `bfdata[,4]` is the outcome/response variable and tricep skinfold `bfdata[,1]` is the predictor variable, using the code `m1 = lm(BodyFat ~ Triceps, data = bfdata)`. Obtain a summary of the analysis using `sm1 = summary(m1)`. Use the code `sm1$coef` to obtain the coefficients for the model. What does the table tell us about the association between tricep skinfold and body-fat?
+
++ Write your answer here
+From the table we can indicate a very strong association between tricep skinfold and bodyfat p%
+The p-value for the Triceps coefficient is 3.02e-06, which is much smaller than the conventional significance level of 0.05. This indicates that the association between tricep skinfold and bodyfat is statistically significant and it is not random.
+
+
+```{r}
+m1 = lm(BodyFat ~ Triceps, data = bfdata)
+
+sm1 = summary(m1)
+
+print(sm1)
+
+coefficients = sm1$coef
+
+print(coefficients)
+```
+
+***
+2. [1 mark] Plot the data using `plot(bfdata$Triceps, bfdata$BodyFat, xlab="Tricep skinfold", ylab="Body-fat percentage")`. You can add the fitted regression line using `abline(m1)`. Comment on the general trend observed in the plot.
+
++ Write your answer here
+
+From the plot it can be concluded that data points are not scattered by randomness but rather by positive association. When Tricep skinfold is plotted against Body-fat percentage, there is a strong upward trend from left to right. As such, we can infer increased measurements in tricep skinfold goes hand in hand with increased body fat percentage measurements.
+
+```{r}
+plot(bfdata$Triceps, bfdata$BodyFat, xlab="Tricep skinfold", ylab="Body-fat percentage")
+abline(m1)
+```
+
+***
+3. [1 mark] The table obtained in question 1 includes a column of standard errors. Why are these useful?
+
++ Write your answer here
+
+Standard errors measure the precision of coefficient estimates in a regression model. They are used to calculate t-values, p-values, test if coefficients are different from 0. For example, the p-value for the Triceps coefficient is 3.02e-06, indicating it is statistically significant, meaning Triceps reliably predicts BodyFat.
+
+***
+4. [2 marks] Find a 95\% confidence interval for the effect of tricep skinfold on body-fat. Interpret this interval. Does it suggest that tricep skinfold is associated with body-fat in the population of 35--44 year old healthy females?   
+
++ Write your answer here
+
+The model indicates that tricep skinfold thickness is significantly associated with body fat percentage in the population of 35-44 year old healthy females. The positive coefficient for Triceps (0.857) is statistically significant, with a p-value of 3.02e-06,The provided confidence interval for the coefficient ranges from 0.59 to 1.13, proving that most conservative estimate a 1 unit increase in triceps skinfold thickness is associated with the least at 0.59 percentage point increase in body fat%
+```{r}
+# Extracting the coefficient and standard error for triceps skinfold
+coeff_triceps = coef(m1)['Triceps']
+stnd_error_triceps = summary(m1)$coefficients['Triceps', 'Std. Error']
+
+# for the critical value for a 95% confidence interval
+critical_value = qt(0.975, df = m1$df.residual)
+
+# Computing the confidence interval
+conf_int_triceps = coeff_triceps + c(-1, 1) * critical_value * stnd_error_triceps
+print(conf_int_triceps)
+
+```
+
+***
+5. [2 marks] Refit the regression model by adding in the predictor variable mid-arm circumference (`Midarm`). Assign this analysis to the variable `m2`, and its summary to the variable `sm2`. Show the table of coefficients for the model. Is there evidence of tricep skinfold and midarm circumference being important predictors of body-fat?
+
++ Write your answer here
+
+there is a strong proof that both are important predictors of body fat percentage in the population of 33-44y old healthy females.Through the table coefficient we can understand that with standard error t value and p value, indicating highly significant positive association between triceps skinfold and body fat percentage on the 0ther hand the negative association between mid arm circumference and body fat percentage also shows how its a important predictors in determining body fat percentage.
+
+```{r}
+m2 = lm(BodyFat ~ Triceps + Midarm, data = bfdata)
+sm2 = summary(m2)
+print(sm2$coefficients)
+```
+
+***
+6. [2 marks] Interpret the effect of tricep skinfold on body-fat. Interpret the effect of midarm circumference on body-fat.
+
++ Write your answer here
+
+triceps skinfold each of the additional unit is associated with a 1.000585 coefficent, The positive and significant effect indicating increasing in triceps skinfold increases, body fat percentage also increases. have a very small p value of 5.117394e-07 also indicates that this effect is statistically significant.
+
+The coefficient for mid-arm circumference is -0.431, which means that every 1 unit increase in mid arm circumference, body fat % decreases. The negative coefficient indicates an inverse relationship; as mid-arm circumference increases, body fat percentage decreases. The p value of 2.578645e-02 is also indicating that this effect is statistically significant, thus proving its an important predictor of body fat percentage.
+ 
+
+
+***
+7. [1 mark] Use `sm2$r.sq` to find the $R^{2}$ value, and interpret the result.
+
++ Write your answer here
+
+The r-squared value for the model is approx 0.711, which means that approx 71.1% of the variability in body fat % in explained by the predictors in the tricep skinfold and mid arm circumference model.
+
+the interpretation shows that the model is a strong fit showing that the predictors account for a significant portion of the variability in body fat percentage among the population , making it useful tool for understanding how triceps and midarm circumference relate to body fat.
+
+```{r}
+model <- lm(BodyFat ~ Triceps, data = bfdata)
+sm2 <- summary(model)
+r_squared <-sm2$r.sq
+r_squared
+```
+***
+8. [4 marks] Use the code `rm2 = rstudent(m2)` to obtain the studentized residuals. Plot these against the fitted values using the code `plot(m2$fitted,rm2,xlab="YYY",ylab="ZZZ")`, where you replace "YYY" and "ZZZ" by appropriate labels. Then use `abline(h=0)` to draw a horizontal line at 0. Is there any evidence that the model assumptions have been violated?
+
++ Write your answer here
+
+From the given result we can see that the plot of studentized residual fitted values showing random scatter around the horizotal line at 0, As there is not a clear pattern proving that its not violating the model based assumptions .If there would have been a pattern on the plotting that would have meant that it is violating the model assumption whihc is false in this case.
+
+```{r}
+rm2 = rstudent(m2)
+plot(m2$fitted,rm2,xlab="studentized residual ",ylab="fitted values")
+abline(h=0)
+```
+
+***
+
+
+#### Part Two
+
+Data is available on all individuals who played in both the 1991 and 1992 Major League Baseball seasons, and had at least 50 "hits" in the 1991 season. There are three variables in the dataset:
+
++ `salary`: The logarithm of the player's salary in the 1992 season
++ `value`: The number of runs scored in the 1991 season as a direct result of the player's "at-bats". The higher this number the more valuable the player.
++ `eligibility`: A categorical variable with two levels. An `eligible` player was able to either (i) be a free-agent at the end of the 1991 season (and so be signed by any team) or (ii) enter into negotiations with his current team about his salary in the 1992 season.  A `not_eligible` player was on a long-term contract, and had no legal means to change his team or salary for the 1992 season.
+
+The data are available on the resource page and can be read into R as follows:
+```{r}
+bbdata = read.table('baseball.txt',header=TRUE)
+head(bbdata)
+```
+
+***
+Here we will ignore the continuous predictor variable `value`, as we want to focus on using analysis of variance (ANOVA).
+
+1. [2 marks] Describe in words the null and alternative hypotheses we are testing if we use an ANOVA F-test on these data, with `salary` as the outcome variable and `eligibility` as the categorical predictor variable.
+
++ Write your answer here
+ the null hypothesis- states that there is no difference in mean salary between the different eligibilty groups whihc can be expressed as H(O).
+ 
+ alternative hypothesis- suggests that there is a difference in mean salary between the eligibility  groups also can be known as. H(1).
+
+***
+2. [2 marks] Draw a boxplot with each level of the variable `eligibility` on the x-axis using the code `boxplot(salary ~ eligibility, data = bbdata)`. You should include appropriate axis labels. Interpret the plot.
+
++ Write your answer here
+The boxplot shows that eligible players have higher salaries than not eligible players, with a median around 7.5 compared to 6. Eligible players also show greater salary variation, suggesting that eligibility status may affect salary levels. position of the boxes are different which means we could safely proceed to conduct
+ANOVA test.
+```{r}
+boxplot(salary ~ eligibility, data = bbdata,
+        xlab = "Eligibility",
+        ylab = "Salary",
+        main = "Boxplot of Salary by Eligibility")
+```
+
+***
+3. [3 marks] Use the `lm` function to fit the linear regression version of an ANOVA model, where `salary` is the outcome variable and `eligibility` is the categorical predictor variable. How many dummy variables does R need to include in the regression model for this predictor? Use the `anova` function to obtain the ANOVA table, and use it to carry out and interpret the hypothesis test defined in part 1.
+
++ Write your answer here
+Since the extremeley small p value (< 2.2e-16) , rejecting all the null hypothesis and can confirm that there is a significant effect of eligibility on salary, this proves that eligibitly levels have different average salaries
+
+Only on dummy variable in R, is included for the eligibility predictor in the model if eligibity has 2 level,another interpretation is ANOVA results show that the eligibilty predictor significantly affects the salary
+
+
+```{r}
+
+model <- lm(salary ~ eligibility, data = bbdata)
+anova_table <- anova(model)
+print(anova_table)
+```
+***
+

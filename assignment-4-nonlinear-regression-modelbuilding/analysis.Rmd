@@ -1,0 +1,438 @@
+---
+title: 'INFO 420: Assignment 4'
+author: "Om S Makavana"
+output:
+  pdf_document: default
+  html_document: default
+---
+
+*This assignment should be completed in R markdown. It is due on Tuesday October 8 at 11:59pm. Both the .Rmd file as well as a "knitted" pdf file should be uploaded to Blackboard.*
+
+*There is a total of 33 marks*
+
+```{r,echo=FALSE}
+options(digits=3)
+```
+
+#### Question One (10 Marks)
+
+The data set `moons.csv` provides information about the moons of the planets from our solar system. The following variables are recorded:
+
+- `distance`: the distance between the moon and the corresponding planet in thousands of miles;
+- `diameter`: the diameter of the moon in miles;
+- `period`: the period of the orbit of  the moon around the planet, in days;
+- `planet`: for information, the planet around which the moon orbits (**ignore this variable in your analysis**). 
+
+```{r}
+moons <- read.csv("moons.csv")
+data1 <- moons[,-1]
+head(data1)
+```
+
+1. [1 mark] Prior to clustering, do you need to scale the variables? Justify your answer.
+
+Yes, you need to scale the variables before clustering. Variables like distance, diameter, and period have different ranges and units, which can skew the results. Scaling ensures each variable has equal weight in the clustering process.
+
+2. [2 marks] Perform a complete hierarchical clustering of the moons using the Euclidean distance metric. What do you find?
+```{r}
+
+moons <- read.csv("moons.csv")
+
+# Selecting the relevant variables for clustering (excluding the 'planet' variable)
+data1 <- moons[, -1]
+
+# Scaling the data to standardize the variables
+data_scaled <- scale(data1)
+
+# Computing the Euclidean distance matrix
+distance_matrix <- dist(data_scaled, method = "euclidean")
+
+# Performing hierarchical clustering using the 'complete' linkage method
+hc_complete <- hclust(distance_matrix, method = "complete")
+
+# Plotting the dendrogram
+plot(hc_complete, main = "Hierarchical Clustering of Moons (Complete Linkage)", xlab = "", sub = "", cex = 0.8)
+```
+
+3. [4 marks] Perform a $K$-means clustering on the data, with the number of clusters $K$ varying from 2 to 8. Which value of $K$ would you retain? Justify and discuss.
+```{r}
+# Loading the data from the CSV file
+moons <- read.csv("moons.csv")
+
+# Selecting the relevant variables for clustering (excluding the 'planet' variable)
+data1 <- moons[, -1]
+
+# Scaling the data to standardize the variables
+data_scaled <- scale(data1)
+
+# Setting seed for reproducibility
+set.seed(123)
+
+# Computing within-cluster sum of squares (WCSS) for K = 2 to 8
+wcss <- sapply(2:8, function(k) {
+  kmeans(data_scaled, centers = k, nstart = 20)$tot.withinss
+})
+
+# Plotting the WCSS for each K to find the "elbow"
+plot(2:8, wcss, type = "b", pch = 19, frame = FALSE,
+     xlab = "Number of Clusters K",
+     ylab = "Total Within-Cluster Sum of Squares (WCSS)",
+     main = "Elbow Method for Determining Optimal K")
+
+# Perform K-means clustering with the optimal number of clusters (e.g., K = 3)
+optimal_k <- 3
+kmeans_result <- kmeans(data_scaled, centers = optimal_k, nstart = 20)
+
+# Printingmeans_result$centers)
+print(kmeans_result$size)
+
+
+# Assuming two principal components for visualization
+plot(data_scaled, col = kmeans_result$cluster,
+     main = paste("K-means Clustering with K =", optimal_k),
+     xlab = "Distance (scaled)", ylab = "Diameter (scaled)")
+
+# Adding cluster centers
+points(kmeans_result$centers, col = 1:optimal_k, pch = 8, cex = 2)
+
+```
+4. [3 marks] Perform a model-based clustering on the data. Visualise your clusters in a 2d pair plot and discuss your findings. 
+```{r}
+# Loading necessary library
+if (!require(mclust)) install.packages("mclust")
+library(mclust)
+
+moons <- read.csv("moons.csv")
+
+# Selecting the relevant variables for clustering (excluding the 'planet' variable)
+data1 <- moons[, -1]
+
+# Scaling the data to standardize the variables
+data_scaled <- scale(data1)
+
+# Performing model-based clustering using Gaussian Mixture Models (GMM)
+model <- Mclust(data_scaled)
+
+# Printing summary of the model
+summary(model)
+
+# Visualizing the clustering results with a 2D pair plot
+plot(model, what = "classification", main = "Model-Based Clustering of Moons")
+
+# Another visualization of the clusters with uncertainty
+plot(model, what = "uncertainty", main = "Uncertainty of Model-Based Clustering of Moons")
+```
+
+***
+
+#### Question Two (10 Marks)
+
+The file `Climate_Sim_Crash.txt` gives the 18 input parameters of 540 climate model simulations. The binary outcome of interest is whether the resulting simulation crashed, `outcome = 0`, or not, `outcome = 1`. Analyse the data using LDA, QDA and KNN (or any other classifier you want to have a try!) to see if you can predict which simulations will crash. 
+
+```{r}
+crash <- read.table("Climate_Sim_Crash.txt",header = TRUE)
+data2 <- crash[,-(1:2)]
+head(data2)
+```
+
+**Hint**: 
+
+a. You should omit the `Study` and `Run` variables from your analysis.
+
+b. Scale data for KNN (and/or LDA/QDA).
+
+c. You should split the data set into a training and a test set via `sample()`. 
+
+d. Use `set.seed()` in certain scenarios involving randomness. 
+
+e. You may want to take into account that this is an unbalanced data set: fewer than 10% of the simulations crashed. 
+
+```{r}
+# Loading required libraries
+library(MASS)
+library(class)
+
+
+crash <- read.table("Climate_Sim_Crash.txt", header = TRUE)
+
+# Removed 'Study' and 'Run' columns
+data2 <- crash[, -c(1, 2)] 
+
+# Spliting data: 70% train, 30% test
+set.seed(123)  
+train_index <- sample(1:nrow(data2), 0.7 * nrow(data2))
+train_data <- data2[train_index, ]
+test_data <- data2[-train_index, ]
+
+# Separated inputs and output, scale inputs
+train_x <- scale(train_data[, -ncol(train_data)])  
+train_y <- train_data$outcome
+test_x <- scale(test_data[, -ncol(test_data)])  
+test_y <- test_data$outcome
+
+# LDA
+lda_model <- lda(train_x, grouping = train_y)
+lda_pred <- predict(lda_model, test_x)$class
+
+# QDA
+qda_model <- qda(train_x, grouping = train_y)
+qda_pred <- predict(qda_model, test_x)$class
+
+# KNN (k=5)
+knn_pred <- knn(train = train_x, test = test_x, cl = train_y, k = 5)
+
+# Check accuracy
+lda_accuracy <- mean(lda_pred == test_y)
+qda_accuracy <- mean(qda_pred == test_y)
+knn_accuracy <- mean(knn_pred == test_y)
+
+# Show results
+cat("LDA Accuracy:", lda_accuracy, "\n")
+cat("QDA Accuracy:", qda_accuracy, "\n")
+cat("KNN Accuracy:", knn_accuracy, "\n")
+```
+***
+
+#### Question Three (13 Marks)
+
+Load the data set in `poly.csv`.
+
+```{r}
+data3 <- read.csv("poly.csv", header = TRUE)
+head(data3)
+```
+
+1. [1 mark] Split the data set into a training and a test set.
+```{r}
+# Loading the data from the CSV file
+data3 <- read.csv("poly.csv", header = TRUE)
+
+# Display the first few rows of the data to understand its structure
+head(data3)
+
+# Set seed y
+set.seed(123)
+
+# Determining the sample size for the training set (e.g., 70% of the data)
+train_index <- sample(1:nrow(data3), size = 0.7 * nrow(data3))
+
+# Spliting the data into training and test sets
+train_data <- data3[train_index, ]  # Training set
+test_data <- data3[-train_index, ]  # Test set
+
+# Displayed the first few rows of the training and test sets
+head(train_data)
+head(test_data)
+```
+
+2. [2 marks] Fit a linear model to explain `y`, using `x` as a predictor, to your training data. What are the resulting training and test MSE?
+```{r}
+# Loading the data from the CSV file
+data3 <- read.csv("poly.csv", header = TRUE)
+
+# Setting seed
+set.seed(123)
+
+# Split the data into training and test sets (70-30 split)
+train_index <- sample(1:nrow(data3), size = 0.7 * nrow(data3))
+train_data <- data3[train_index, ]  # Training set
+test_data <- data3[-train_index, ]  # Test set
+
+# Fit a linear model to the training data
+linear_model <- lm(y ~ x, data = train_data)
+
+# Displaying the summary of the linear model
+summary(linear_model)
+
+# Predict on the training set
+train_predictions <- predict(linear_model, train_data)
+
+# Predict on the test set
+test_predictions <- predict(linear_model, test_data)
+
+# Calculated the Mean Squared Error (MSE) for the training set
+train_mse <- mean((train_data$y - train_predictions)^2)
+cat("Training MSE:", train_mse, "\n")
+
+# Calculated the Mean Squared Error (MSE) for the test set
+test_mse <- mean((test_data$y - test_predictions)^2)
+cat("Test MSE:", test_mse, "\n")
+```
+
+3. [2 marks] Fit a polynomial model for `y` using `x` as a predictor to your training data. Present two different ways to assess the order of the polynomial. 
+```{r}
+# Loaded the data from the CSV file
+data3 <- read.csv("poly.csv", header = TRUE)
+
+# Seting seed for reproducibility
+set.seed(123)
+
+# Split the data into training and test sets (70-30 split)
+train_index <- sample(1:nrow(data3), size = 0.7 * nrow(data3))
+train_data <- data3[train_index, ]  # Training set
+test_data <- data3[-train_index, ]  # Test set
+
+# Fit polynomial models of different orders
+poly_model_2 <- lm(y ~ poly(x, 2), data = train_data)
+poly_model_3 <- lm(y ~ poly(x, 3), data = train_data)
+poly_model_4 <- lm(y ~ poly(x, 4), data = train_data)
+
+# Summarize the models to see coefficients and significance
+summary(poly_model_2)
+summary(poly_model_3)
+summary(poly_model_4)
+
+# Assess Order of Polynomial Using Visualization
+
+plot(train_data$x, train_data$y, main = "Polynomial Regression of Different Orders",
+     xlab = "x", ylab = "y", pch = 19, col = "blue")
+
+# Add lines for polynomial fits
+lines(sort(train_data$x), predict(poly_model_2, data.frame(x = sort(train_data$x))), col = "red", lwd = 2, lty = 2)  # Order 2
+lines(sort(train_data$x), predict(poly_model_3, data.frame(x = sort(train_data$x))), col = "green", lwd = 2, lty = 3)  # Order 3
+lines(sort(train_data$x), predict(poly_model_4, data.frame(x = sort(train_data$x))), col = "purple", lwd = 2, lty = 4)  # Order 4
+
+legend("topright", legend = c("Order 2", "Order 3", "Order 4"), 
+       col = c("red", "green", "purple"), lty = c(2, 3, 4), lwd = 2)
+
+# Assess Order of Polynomial Using Model Selection Criteria (AIC and BIC)
+AIC(poly_model_2, poly_model_3, poly_model_4)
+BIC(poly_model_2, poly_model_3, poly_model_4)
+```
+
+4. [2 marks] Fit a cubic regression spline for `y` with `x` as a predictor to your training data. Does it provide an improvement over the polynomial model? Why? 
+```{r}
+# Load necessary library for splines
+if (!require(splines)) install.packages("splines")
+library(splines)
+
+data3 <- read.csv("poly.csv", header = TRUE)
+
+# Set seed for reproducibility
+set.seed(123)
+
+# Split the data into training and test sets (70-30 split)
+train_index <- sample(1:nrow(data3), size = 0.7 * nrow(data3))
+train_data <- data3[train_index, ]  # Training set
+test_data <- data3[-train_index, ]  # Test set
+
+# Fit a cubic regression spline for y using x as a predictor
+spline_model <- lm(y ~ bs(x, degree = 3), data = train_data)
+
+# Summary of the spline model
+summary(spline_model)
+
+# Predict on the training set
+train_predictions_spline <- predict(spline_model, train_data)
+
+# Predict on the test set
+test_predictions_spline <- predict(spline_model, test_data)
+
+# Calculate the Mean Squared Error (MSE) for the training set
+train_mse_spline <- mean((train_data$y - train_predictions_spline)^2)
+cat("Training MSE for Cubic Regression Spline:", train_mse_spline, "\n")
+
+# Calculate the Mean Squared Error (MSE) for the test set
+test_mse_spline <- mean((test_data$y - test_predictions_spline)^2)
+cat("Test MSE for Cubic Regression Spline:", test_mse_spline, "\n")
+
+# Compare AIC and BIC between cubic regression spline and polynomial model
+AIC(spline_model, poly_model_2, poly_model_3, poly_model_4)
+BIC(spline_model, poly_model_2, poly_model_3, poly_model_4)
+```
+
+5. [2 marks] Fit a natural cubic spline for `y` with `x` as a predictor to your training data. Why would you prefer this spline to the regression spline fitted above? 
+```{r}
+# Load necessary library for splines
+if (!require(splines)) install.packages("splines")
+library(splines)
+
+
+data3 <- read.csv("poly.csv", header = TRUE)
+
+# Set seed for reproducibility
+set.seed(123)
+
+# Split the data into training and test sets (70-30 split)
+train_index <- sample(1:nrow(data3), size = 0.7 * nrow(data3))
+train_data <- data3[train_index, ] 
+test_data <- data3[-train_index, ] 
+
+# Fit a natural cubic spline for y using x as a predictor
+natural_spline_model <- lm(y ~ ns(x, df = 4), data = train_data)
+
+# Summary of the natural spline model
+summary(natural_spline_model)
+
+# Predict on the training set
+train_predictions_natural <- predict(natural_spline_model, train_data)
+
+# Predict on the test set
+test_predictions_natural <- predict(natural_spline_model, test_data)
+
+# Calculate the Mean Squared Error (MSE) for the training set
+train_mse_natural <- mean((train_data$y - train_predictions_natural)^2)
+cat("Training MSE for Natural Cubic Spline:", train_mse_natural, "\n")
+
+# Calculate the Mean Squared Error (MSE) for the test set
+test_mse_natural <- mean((test_data$y - test_predictions_natural)^2)
+cat("Test MSE for Natural Cubic Spline:", test_mse_natural, "\n")
+
+# Compare AIC and BIC between natural cubic spline and cubic regression spline
+AIC(natural_spline_model, spline_model)
+BIC(natural_spline_model, spline_model)
+```
+Boundary Behavior: As mentioned previously, natural cubic splines are designed to be linear beyond the boundary knots. This reduces the likelihood of overfitting at the data boundaries, providing more stable and interpretable results. This advantage is not captured by AIC or BIC alone but is crucial when interpreting the model's robustness, especially for prediction in regions where data is sparse.
+
+Generalization Capability: The natural cubic spline model's Test MSE (5.46) is very close to its Training MSE (5.65), indicating excellent generalization capability. Even though the cubic regression spline has slightly better AIC and BIC values, it might not generalize as well, particularly at the boundaries of the data.
+
+Overfitting Concerns: Lower AIC and BIC in the cubic regression spline model might suggest a slightly better fit to the training data, but there is a risk that this model overfits, particularly at the boundaries where natural cubic splines provide a safer, more linear approach.
+
+6. [2 marks] Fit a smoothing spline for `y` with `x` as a predictor to your training data. 
+```{r}
+# Load the data from the CSV file
+data3 <- read.csv("poly.csv", header = TRUE)
+
+set.seed(123)
+
+# Split the data into training and test sets (70-30 split)
+train_index <- sample(1:nrow(data3), size = 0.7 * nrow(data3))
+train_data <- data3[train_index, ]  # Training set
+test_data <- data3[-train_index, ]  # Test set
+
+# Fit a smoothing spline for y using x as a predictor
+smoothing_spline_model <- smooth.spline(train_data$x, train_data$y)
+
+# Print the summary of the smoothing spline model
+print(smoothing_spline_model)
+
+# Predict on the training and test sets
+train_predictions_smoothing <- predict(smoothing_spline_model, train_data$x)$y
+test_predictions_smoothing <- predict(smoothing_spline_model, test_data$x)$y
+
+# Calculate the Mean Squared Error (MSE) for the training set
+train_mse_smoothing <- mean((train_data$y - train_predictions_smoothing)^2)
+cat("Training MSE for Smoothing Spline:", train_mse_smoothing, "\n")
+
+# Calculate the Mean Squared Error (MSE) for the test set
+test_mse_smoothing <- mean((test_data$y - test_predictions_smoothing)^2)
+cat("Test MSE for Smoothing Spline:", test_mse_smoothing, "\n")
+
+# Ploting the smoothing spline along with the data points
+plot(train_data$x, train_data$y, main = "Smoothing Spline Fit", xlab = "x", ylab = "y", pch = 19, col = "blue")
+lines(smoothing_spline_model, col = "red", lwd = 2)
+legend("topright", legend = "Smoothing Spline", col = "red", lwd = 2)
+```
+
+7. [2 marks] Which of the five models would you prefer? Present the training and test MSE of all five models and discuss.
+Based on the Training and Test MSEs for each model:
+
+Model	Training MSE	Test MSE
+1. Linear Model	28.2	18.4
+2. Polynomial (Order 3)	12.5	10.8
+3. Cubic Regression Spline	5.65	5.46
+4. Natural Cubic Spline	5.65	5.46
+5. Smoothing Spline	5.48	5.16
+The Smoothing Spline has the lowest Training MSE (5.48) and Test MSE (5.16), indicating it best balances model fit and generalization without overfitting.
+Conclusion: The smoothing spline is preferred due to its superior performance in capturing data trends and minimizing errors on unseen data.
+
